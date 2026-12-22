@@ -32,7 +32,7 @@ export default function App() {
 
   const [sites, setSites] = useState<SiteView[]>([]);
   const [filter, setFilter] = useState("");
-  const [sortMode, setSortMode] = useState<"alpha" | "recent">("alpha");
+  const [sortMode, setSortMode] = useState<"alpha" | "recent">("recent");
   const [selectedName, setSelectedName] = useState<string | null>(null);
 
   const [counter, setCounter] = useState(1);
@@ -40,6 +40,7 @@ export default function App() {
   const [loginType, setLoginType] = useState(0);
   const [url, setUrl] = useState("");
   const [storedValue, setStoredValue] = useState("");
+  const [customLogin, setCustomLogin] = useState("");
 
   const [derived, setDerived] = useState<Derived | null>(null);
   const [status, setStatus] = useState<string | null>(null);
@@ -76,6 +77,7 @@ export default function App() {
     !sites.some((s) => s.name.toLowerCase() === filter.trim().toLowerCase());
 
   const isStateful = typeCode >= 1024;
+  const isCustomLogin = loginType >= 1024;
 
   const dirty = useMemo(() => {
     if (!selectedName) {
@@ -91,9 +93,20 @@ export default function App() {
       typeCode !== selectedSite.typeCode ||
       loginType !== selectedSite.loginType ||
       (url || null) !== (selectedSite.url || null) ||
-      (storedValue || null) !== (selectedSite.stored || null)
+      (storedValue || null) !== (selectedSite.stored || null) ||
+      (isCustomLogin && (customLogin || null) !== (selectedSite.storedLogin || null))
     );
-  }, [selectedName, selectedSite, counter, typeCode, loginType, url, storedValue]);
+  }, [
+    selectedName,
+    selectedSite,
+    counter,
+    typeCode,
+    loginType,
+    url,
+    storedValue,
+    isCustomLogin,
+    customLogin,
+  ]);
 
   // Re-derive whenever the selection or its (possibly unsaved) settings change.
   useEffect(() => {
@@ -213,6 +226,7 @@ export default function App() {
     setLoginType(existing?.loginType ?? 0);
     setUrl(existing?.url ?? "");
     setStoredValue(existing?.stored ?? "");
+    setCustomLogin(existing?.storedLogin ?? "");
     setStatus(null);
   }
 
@@ -269,6 +283,7 @@ export default function App() {
       loginType,
       url || null,
       isStateful ? storedValue || null : null,
+      isCustomLogin ? customLogin.trim() || null : null,
     );
 
     setStatus("Saved");
@@ -599,22 +614,45 @@ export default function App() {
 
               <div className="field">
                 <div className="field-label">Login name</div>
-                <div className="value-row">
-                  <code
-                    className="value"
-                    onClick={() => doCopy("login", derived?.login ?? null)}
-                    title="Click to copy"
-                  >
-                    {derived?.login ?? "…"}
-                  </code>
-                  <button onClick={() => doCopy("login", derived?.login ?? null)}>copy</button>
-                </div>
+                {isCustomLogin ? (
+                  <div className="value-row">
+                    <input
+                      className="value stored-input"
+                      onChange={(e) => setCustomLogin(e.currentTarget.value)}
+                      placeholder="Type the login name for this site"
+                      value={customLogin}
+                    />
+                    <button
+                      disabled={!customLogin.trim()}
+                      onClick={() => doCopy("login", customLogin.trim() || null)}
+                    >
+                      copy
+                    </button>
+                  </div>
+                ) : (
+                  <div className="value-row">
+                    <code
+                      className="value"
+                      onClick={() => doCopy("login", derived?.login ?? null)}
+                      title="Click to copy"
+                    >
+                      {derived?.login ?? "…"}
+                    </code>
+                    <button onClick={() => doCopy("login", derived?.login ?? null)}>copy</button>
+                  </div>
+                )}
                 <div className="toggle segmented">
                   <button className={loginType === 0 ? "active" : ""} onClick={() => setLoginType(0)}>
                     Standard
                   </button>
-                  <button className={loginType !== 0 ? "active" : ""} onClick={() => setLoginType(30)}>
+                  <button
+                    className={loginType !== 0 && !isCustomLogin ? "active" : ""}
+                    onClick={() => setLoginType(30)}
+                  >
                     Generated
+                  </button>
+                  <button className={isCustomLogin ? "active" : ""} onClick={() => setLoginType(1056)}>
+                    Custom
                   </button>
                 </div>
               </div>

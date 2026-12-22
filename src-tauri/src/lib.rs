@@ -49,6 +49,8 @@ struct SiteView {
     last_used: String,
     url: Option<String>,
     stored: Option<String>,
+    #[serde(rename = "storedLogin")]
+    stored_login: Option<String>,
     stateful: bool,
     algorithm: u8,
 }
@@ -80,6 +82,7 @@ impl SiteView {
             last_used: site.last_used.clone(),
             url: site.url.clone(),
             stored: site.stored.clone(),
+            stored_login: site.stored_login.clone(),
             stateful: site.is_stateful(),
             algorithm: site.algorithm,
         }
@@ -240,10 +243,18 @@ fn derive(
         session.identity.password(&name, counter, type_code)
     };
 
-    // login_type 0 == the standard login (the user's full name); otherwise a
-    // generated login name using that template.
+    // login_type 0 == the standard login (the user's full name); a stateful-class
+    // type == the custom name saved for this site; otherwise a generated login
+    // name using that template.
     let login = if login_type == 0 {
         session.identity.standard_login().to_string()
+    } else if login_type >= STATEFUL_CLASS {
+        session
+            .vault
+            .sites
+            .get(&name)
+            .and_then(|s| s.stored_login.clone())
+            .unwrap_or_default()
     } else {
         session.identity.login(&name, login_type).unwrap_or_default()
     };
@@ -283,6 +294,7 @@ fn save_site(
     login_type: u16,
     url: Option<String>,
     stored: Option<String>,
+    stored_login: Option<String>,
     state: State<AppState>,
 ) -> Result<SiteView, String> {
     let mut guard = state.session.lock().map_err(|_| lock_poisoned())?;
@@ -298,12 +310,18 @@ fn save_site(
         url: None,
         password: None,
         stored: None,
+        stored_login: None,
     });
     entry.counter = counter;
     entry.type_code = type_code;
     entry.login_type = login_type;
     entry.url = url.filter(|u| !u.trim().is_empty());
     entry.stored = stored.filter(|v| !v.trim().is_empty());
+    entry.stored_login = if login_type >= STATEFUL_CLASS {
+        stored_login.filter(|v| !v.trim().is_empty())
+    } else {
+        None
+    };
 
     let view = SiteView::from_entry(&name, entry);
     let key = session.key;

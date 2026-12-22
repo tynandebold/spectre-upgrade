@@ -9,6 +9,7 @@ export interface SiteView {
   lastUsed: string;
   url: string | null;
   stored: string | null;
+  storedLogin: string | null;
   stateful: boolean;
   algorithm: number;
 }
@@ -56,7 +57,17 @@ export const api = {
     loginType: number,
     url: string | null,
     stored: string | null,
-  ) => invoke<SiteView>("save_site", { name, counter, typeCode, loginType, url, stored }),
+    storedLogin: string | null,
+  ) =>
+    invoke<SiteView>("save_site", {
+      name,
+      counter,
+      typeCode,
+      loginType,
+      url,
+      stored,
+      storedLogin,
+    }),
 
   recordUse: (name: string, nowIso: string) =>
     invoke<void>("record_use", { name, nowIso }),
