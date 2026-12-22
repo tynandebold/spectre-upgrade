@@ -59,6 +59,12 @@ pub struct Site {
     /// rest with the rest of the vault. This is what the app displays and copies.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub stored: Option<String>,
+
+    /// A user-chosen login name for this site, used when `login_type` is in the
+    /// stateful class (custom). Kept separate from any imported `login_name`
+    /// ciphertext so the two never collide. Encrypted at rest with the vault.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stored_login: Option<String>,
 }
 
 impl Site {
